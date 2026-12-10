@@ -12,6 +12,16 @@
                 <Separator/>
                 <VBox spacing="8"><CheckBox fx:id="reducedMotion" text="Reduce motion"/><Label text="Turn off page, hover and notification motion. Loading progress remains visible." styleClass="body-secondary" wrapText="true"/></VBox>
             </VBox>
+            <VBox spacing="16" styleClass="content-card,settings-card">
+                <Label text="Sound &amp; music" styleClass="section-title"/>
+                <HBox spacing="12"><Label text="Master volume" HBox.hgrow="ALWAYS"/><Label fx:id="volumeValue" text="55%" styleClass="eyebrow"/></HBox>
+                <Slider fx:id="masterVolume" min="0" max="100" value="55" blockIncrement="5" accessibleText="Master audio volume"/>
+                <CheckBox fx:id="soundEffects" text="Sound effects" onAction="#saveAudio"/>
+                <CheckBox fx:id="backgroundMusic" text="Background music" onAction="#saveAudio"/>
+                <CheckBox fx:id="muteAll" text="Mute all sounds" onAction="#saveAudio"/>
+                <Label fx:id="audioStatus" text="Preparing local audio..." styleClass="supporting-text" wrapText="true"/>
+                <Label text="Original sounds play offline. Music is optional and starts off. Audio settings do not affect the game connection." styleClass="body-secondary" wrapText="true"/>
+            </VBox>
             <VBox spacing="12" styleClass="content-card,settings-card">
                 <Label text="Campus edition" styleClass="card-title"/>
                 <Label text="CAMPUS QUIZ BATTLE · Version 1.0 · JavaFX multiplayer client" styleClass="body-secondary" wrapText="true"/>

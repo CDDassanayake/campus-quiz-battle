@@ -6,6 +6,23 @@ import java.util.concurrent.TimeUnit;
 
 public final class RankingPresentation {
     private RankingPresentation() { }
+    public static String initials(String username) {
+        String[] parts = username.split("_");
+        String first = username.substring(0, 1);
+        return (parts.length > 1 && !parts[parts.length - 1].isEmpty()
+                ? first + parts[parts.length - 1].substring(0, 1) : username.substring(0, Math.min(2, username.length())))
+                .toUpperCase(java.util.Locale.ROOT);
+    }
+    /** Competition rank for live scores; final listing positions remain server-defined. */
+    public static int rank(List<PlayerScore> players, int index) {
+        int rank = index;
+        while (rank > 0 && players.get(rank - 1).score() == players.get(index).score()) { rank--; }
+        return rank + 1;
+    }
+    public static double progress(int score, List<PlayerScore> players) {
+        int maximum = players.stream().mapToInt(PlayerScore::score).max().orElse(0);
+        return maximum == 0 ? 0 : (double)score / maximum;
+    }
     public static String freshness(long revision, long received, long now) {
         if (revision == 0) { return "Waiting for live rankings…"; }
         long seconds = Math.max(0, TimeUnit.NANOSECONDS.toSeconds(now - received));

@@ -70,6 +70,10 @@ final class GuiGameplaySmoke implements AutoCloseable {
         await(() -> label("countdownSeconds").equals("5") && has(".ranking-self"), this::rankings);
     }
     private void rankings() throws Exception {
+        check.accept(label("countdownWarning").equals("Time running out!") && has(".timer-danger"), "Experience: final five seconds show red warning without deciding the deadline");
+        check.accept(has(".ranking-avatar") && has(".score-progress"), "Experience: live server scores include avatar initials and progress");
+        check.accept(scenes.root().lookupAll(".ranking-score").stream().anyMatch(n -> n instanceof Label l && l.getText().equals("0")),
+                "Experience: a server-provided zero score remains visible");
         check.accept(!button("answer1").isDisabled(), "Gameplay: live countdown does not block answering");
         check.accept(scenes.root().lookup(".ranking-self") != null, "Gameplay: live leaderboard highlights authenticated player"); save("quiz-live-leaderboard.png");
         await(() -> label("rankingFreshness").contains("No recent"), () -> {
@@ -138,14 +142,24 @@ final class GuiGameplaySmoke implements AutoCloseable {
             check.accept(!button("answer0").isDisabled() && service.state().snapshot().roundResult() == null, "Gameplay: zero countdown cannot end a round or reject an answer locally");
             server(scenario::finishRound, () -> await(() -> has("resultHeading"), () -> {
                 check.accept(label("resultHeading").equals("Unanswered"), "Gameplay: no local answer renders unanswered RESULT"); save("round-unanswered.png");
-                server(scenario::nextQuestion, () -> await(() -> has("winnerPodium"), this::finals));
+                context.reducedMotionProperty().set(false);
+                server(scenario::nextQuestion, () -> await(() -> has("winnerPodium"), () -> later(this::finals)));
             }));
         });
     }
     private void finals() throws Exception {
+        check.accept(label("performanceSummary").contains("1 correct") && label("performanceSummary").contains("1 incorrect")
+                && label("performanceSummary").contains("1 unanswered") && label("performanceSummary").contains("3 confirmed results"),
+                "Experience: summary counts only the three received results");
+        var confetti = (javafx.scene.layout.Pane)scenes.root().lookup("#winnerConfetti");
+        check.accept(confetti != null && confetti.isMouseTransparent() && !confetti.getChildren().isEmpty(), "Experience: finite confetti never intercepts input");
+        save("enhanced-celebration.png");
+        context.reducedMotionProperty().set(true);
+        check.accept(confetti.getChildren().isEmpty(), "Experience: reduced motion immediately clears celebration particles");
         check.accept(label("winnerName").equals("bob wins the battle!"), "Gameplay: TCP winner is authoritative");
         check.accept(service.state().snapshot().finalResult().standings().size() == 4 && label("personalResult").contains("107"), "Gameplay: complete standings and personal final score render");
-        save("final-winner-podium.png"); ScrollPane scroll = (ScrollPane) scenes.root().lookup(".page-scroll"); scroll.setVvalue(1); layout(); save("final-complete-standings.png");
+        save("final-winner-podium.png"); ScrollPane scroll = (ScrollPane) scenes.root().lookup(".page-scroll");
+        scroll.setVvalue(.55); layout(); save("enhanced-performance.png"); scroll.setVvalue(1); layout(); save("final-complete-standings.png");
         scenario.feed.leaderboard("r5", java.util.Map.of("eve", 9999));
         context.reducedMotionProperty().set(false); stage.setFullScreen(true);
         check.accept(stage.isFullScreen(), "Gameplay: final podium supports fullscreen"); stage.setFullScreen(false); context.reducedMotionProperty().set(true);

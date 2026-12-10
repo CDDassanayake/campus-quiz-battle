@@ -19,6 +19,8 @@ public final class CountdownRing extends StackPane implements AutoCloseable {
     private final UiContext context;
     private final ChangeListener<Boolean> reduced;
     private Timeline animation;
+    private javafx.animation.FadeTransition warning;
+    private boolean urgent;
     private int previous = -1;
     private double target;
     public CountdownRing(UiContext context) {
@@ -30,19 +32,29 @@ public final class CountdownRing extends StackPane implements AutoCloseable {
         ring.setManaged(false); ring.setCenterX(47); ring.setCenterY(47);
         seconds.getStyleClass().add("timer-number"); seconds.setId("countdownSeconds");
         getChildren().addAll(track, ring, seconds);
-        reduced = (p, old, value) -> { if (value) { stop(); ring.setLength(target); } };
+        reduced = (p, old, value) -> { if (value) { stop(); ring.setLength(target); } updateWarning(); };
         context.reducedMotionProperty().addListener(reduced);
     }
     public void update(int remaining, int limit, boolean reset) {
         if (!reset && previous == remaining) { return; } previous = remaining;
         stop(); seconds.setText(Integer.toString(remaining));
         ring.getStyleClass().removeAll("timer-warning", "timer-danger");
-        if (remaining <= 3) { ring.getStyleClass().add("timer-danger"); }
-        else if (remaining <= 5) { ring.getStyleClass().add("timer-warning"); }
+        urgent = remaining > 0 && remaining <= 5;
+        if (remaining <= 5) { ring.getStyleClass().add("timer-danger"); }
+        updateWarning();
         target = -360.0 * Math.max(0, Math.min(remaining, limit)) / Math.max(1, limit);
         if (reset || context.reducedMotion()) { ring.setLength(target); }
         else { animation = new Timeline(new KeyFrame(Duration.millis(180), new KeyValue(ring.lengthProperty(), target))); animation.play(); }
     }
     private void stop() { if (animation != null) { animation.stop(); animation = null; } }
-    @Override public void close() { stop(); context.reducedMotionProperty().removeListener(reduced); }
+    private void updateWarning() {
+        if (urgent && !context.reducedMotion() && warning == null) {
+            warning = new javafx.animation.FadeTransition(Duration.millis(450), ring);
+            warning.setFromValue(1); warning.setToValue(.5); warning.setAutoReverse(true);
+            warning.setCycleCount(javafx.animation.Animation.INDEFINITE); warning.play();
+        } else if ((!urgent || context.reducedMotion()) && warning != null) {
+            warning.stop(); warning = null; ring.setOpacity(1);
+        }
+    }
+    @Override public void close() { urgent = false; updateWarning(); stop(); context.reducedMotionProperty().removeListener(reduced); }
 }

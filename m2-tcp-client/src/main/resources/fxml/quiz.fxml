@@ -10,6 +10,7 @@
             <HBox spacing="16" alignment="CENTER_LEFT"><VBox spacing="8" HBox.hgrow="ALWAYS" minWidth="0"><Label fx:id="questionNumber" styleClass="eyebrow"/><Label fx:id="playerScore" styleClass="body-secondary" wrapText="true"/><ProgressBar fx:id="questionProgress" maxWidth="1.7976931348623157E308" styleClass="question-progress"/></VBox><StackPane fx:id="timerHost"/></HBox>
             <Label fx:id="questionText" styleClass="question-text" wrapText="true" maxWidth="1.7976931348623157E308"/>
             <Label text="Last reported time · server decides the deadline" styleClass="supporting-text" wrapText="true"/>
+            <Label fx:id="countdownWarning" text="Time running out!" visible="false" managed="false" styleClass="countdown-warning" wrapText="true"/>
         </VBox>
         <GridPane fx:id="answers" hgap="14" vgap="14"><columnConstraints><ColumnConstraints percentWidth="50"/><ColumnConstraints percentWidth="50"/></columnConstraints></GridPane>
         <VBox spacing="8" styleClass="submission-panel"><Label fx:id="answerStatus" id="answerStatus" styleClass="submission-status" wrapText="true"/><Label fx:id="selectedAnswer" styleClass="body-secondary" wrapText="true"/></VBox>

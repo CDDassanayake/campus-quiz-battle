@@ -52,3 +52,10 @@
 .podium-2 { -fx-background-color: #3D2D27; -fx-border-color: #CD9165; }
 .podium-avatar { -fx-font-size: 28; -fx-font-weight: bold; -fx-text-fill: #F8FAFC; -fx-background-color: #514273; -fx-padding: 10 18; -fx-background-radius: 32; }
 .podium-score { -fx-font-size: 27; -fx-font-weight: bold; -fx-text-fill: #F8FAFC; }
+
+.countdown-warning { -fx-text-fill: #FCA5A5; -fx-font-size: 14; -fx-font-weight: bold; }
+.ranking-avatar { -fx-background-color: #403067; -fx-text-fill: #E9D5FF; -fx-background-radius: 10; -fx-padding: 6 3; -fx-font-size: 10; -fx-font-weight: bold; }
+.score-progress { -fx-pref-height: 4; -fx-min-height: 4; -fx-accent: #A78BFA; }
+.score-progress > .track { -fx-background-color: #334155; -fx-background-insets: 0; }
+.score-progress > .bar { -fx-background-color: linear-gradient(to right, #7C3AED, #38BDF8); -fx-background-insets: 0; -fx-padding: 2; }
+.performance-card { -fx-border-color: #514273; -fx-border-radius: 16; }

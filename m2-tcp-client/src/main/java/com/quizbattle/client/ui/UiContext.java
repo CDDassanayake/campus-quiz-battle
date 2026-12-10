@@ -1,6 +1,7 @@
 package com.quizbattle.client.ui;
 
 import com.quizbattle.client.model.ClientGameState;
+import com.quizbattle.client.ui.audio.AudioManager;
 import com.quizbattle.client.service.GameClientService;
 import com.quizbattle.common.AppConfig;
 import com.quizbattle.common.ServerInfo;
@@ -33,6 +34,8 @@ public final class UiContext implements AutoCloseable {
     private String suggestedUsername = "";
     private boolean logoutRequested;
     private CompletableFuture<List<ServerInfo>> discovery;
+    private final GameExperience experience = new GameExperience();
+    private AudioManager audio;
 
     public UiContext(GameClientService service, String mode) {
         this(service, mode, null);
@@ -47,6 +50,13 @@ public final class UiContext implements AutoCloseable {
     public String mode() { return mode; }
     public BooleanProperty reducedMotionProperty() { return reducedMotion; }
     public boolean reducedMotion() { return reducedMotion.get(); }
+    public GameExperience experience() { return experience; }
+    /** Lazily initialized by presentation code; headless networking has no media dependency. */
+    public synchronized AudioManager audio() {
+        if (closed.get()) { throw new IllegalStateException("Client is closed."); }
+        if (audio == null) { audio = new AudioManager(); }
+        return audio;
+    }
     public Optional<ServerInfo> selectedServer() { return Optional.ofNullable(selectedServer); }
     public void selectServer(ServerInfo server) { FormValidation.host(server.host()); selectedServer = server; }
     public String defaultHost() { return config == null ? "" : config.getString("client.server.host", ""); }
@@ -83,13 +93,15 @@ public final class UiContext implements AutoCloseable {
     }
     @Override public void close() {
         if (!closed.compareAndSet(false, true)) { return; }
+        synchronized (this) { if (audio != null) { audio.close(); } }
         if (service != null) { actions.execute(service::close); }
         actions.shutdown();
     }
     /** Launcher/test cleanup only; never call on the JavaFX Application Thread. */
     public boolean awaitTermination(Duration timeout) throws InterruptedException {
         long deadline = System.nanoTime() + timeout.toNanos();
-        return actions.awaitTermination(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS)
+        return (audio == null || audio.awaitTermination(Duration.ofNanos(Math.max(0, deadline - System.nanoTime()))))
+                && actions.awaitTermination(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS)
                 && (service == null || service.awaitTermination(Duration.ofNanos(Math.max(0, deadline - System.nanoTime()))));
     }
 }

@@ -12,13 +12,20 @@
   <artifactId>m2-tcp-client</artifactId>
   <name>M2 - TCP Client and Protocol</name>
 
-  <!-- Optional presentation dependency; team approval confirmed by the user on 2026-11-27.
+  <!-- Controls/FXML team approval confirmed on 2026-11-27; Media explicitly
+       requested for the interactive experience update on 2026-12-10.
        Transport, model, service and console sources remain JavaFX-independent. -->
   <properties>
     <javafx.version>17.0.18</javafx.version>
   </properties>
 
   <dependencies>
+    <dependency>
+      <groupId>org.openjfx</groupId>
+      <artifactId>javafx-media</artifactId>
+      <version>${javafx.version}</version>
+      <optional>true</optional>
+    </dependency>
     <dependency>
       <groupId>org.openjfx</groupId>
       <artifactId>javafx-controls</artifactId>

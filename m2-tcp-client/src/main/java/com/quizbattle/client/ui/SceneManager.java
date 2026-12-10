@@ -1,6 +1,12 @@
 package com.quizbattle.client.ui;
 
 import com.quizbattle.client.model.ClientGameState.Snapshot;
+import com.quizbattle.client.model.GameStatus;
+import com.quizbattle.client.ui.audio.AudioManager;
+import com.quizbattle.client.ui.audio.Music;
+import com.quizbattle.client.ui.audio.Sound;
+import javafx.event.ActionEvent;
+import javafx.scene.control.ButtonBase;
 import com.quizbattle.client.ui.components.LoadingOverlay;
 import com.quizbattle.client.ui.components.ToastNotification;
 import com.quizbattle.client.ui.controller.PlaceholderController;
@@ -51,6 +57,11 @@ public final class SceneManager implements AutoCloseable {
     private final LoadingOverlay loading = new LoadingOverlay();
     private final ToastNotification toast;
     private final UiStateSubscription subscription;
+    private final AudioManager audio;
+    private final EventHandler<ActionEvent> clicks = this::buttonClicked;
+    private void buttonClicked(ActionEvent event) {
+        if (event.getTarget() instanceof ButtonBase) { audio.play(Sound.CLICK); }
+    }
     private final ChangeListener<Boolean> reducedMotion;
     private ViewController view;
     private Parent page;
@@ -79,7 +90,7 @@ public final class SceneManager implements AutoCloseable {
     private boolean logoutPending;
 
     public SceneManager(Stage stage, UiContext context) throws IOException {
-        requireUiThread(); this.stage = stage; this.context = context;
+        requireUiThread(); this.stage = stage; this.context = context; audio = context.audio();
         FXMLLoader loader = loader("/fxml/shell.fxml"); root = loader.load(); shell = loader.getController();
         toast = new ToastNotification(context); toast.setId("notificationToast"); loading.setId("loadingOverlay");
         reducedMotion = (property, old, reduced) -> { if (reduced) { stopTransition(); } };
@@ -87,6 +98,7 @@ public final class SceneManager implements AutoCloseable {
         display(Screen.WELCOME);
         root.addEventFilter(KeyEvent.KEY_PRESSED, keyPressed);
         root.addEventFilter(KeyEvent.KEY_RELEASED, keyReleased);
+        root.addEventFilter(ActionEvent.ACTION, clicks);
         subscription = new UiStateSubscription(context.state(), Platform::runLater, this::apply, true);
     }
 
@@ -150,6 +162,7 @@ public final class SceneManager implements AutoCloseable {
         shell.contentHost().getChildren().setAll(page, loading, toast);
         StackPane.setAlignment(toast, Pos.TOP_RIGHT); StackPane.setMargin(toast, new Insets(24));
         shell.route(screen); view.update(context.state().snapshot()); view.shown();
+        updateMusic(context.state().snapshot());
         if (!context.reducedMotion()) {
             page.setOpacity(0); page.setTranslateY(6);
             FadeTransition fade = new FadeTransition(Duration.millis(180), page); fade.setToValue(1);
@@ -164,7 +177,12 @@ public final class SceneManager implements AutoCloseable {
 
     private void apply(Snapshot snapshot) {
         requireUiThread(); if (closed) { return; }
-        Snapshot old = previous; previous = snapshot; shell.update(snapshot); view.update(snapshot);
+        Snapshot old = previous; previous = snapshot;
+        var experience = context.experience().accept(snapshot);
+        if (experience.stopCountdown()) { audio.stopCountdown(); }
+        experience.sounds().forEach(audio::play);
+        updateMusic(snapshot);
+        shell.update(snapshot); view.update(snapshot);
         if (!snapshot.authenticated() && history.current().requiresAuthentication()) {
             navigate(context.selectedServer().isPresent() ? Screen.LOGIN : Screen.WELCOME);
         }
@@ -179,6 +197,16 @@ public final class SceneManager implements AutoCloseable {
                 && "status-lost".equals(ConnectionPresentation.from(snapshot).styleClass())) {
             toast.show("Connection lost. Reconnect from the client when the server is available.", ToastNotification.Tone.ERROR);
         }
+    }
+
+    private void updateMusic(Snapshot snapshot) {
+        boolean game = snapshot.authenticated() && snapshot.roomId() != null;
+        boolean playing = game && (snapshot.status() == GameStatus.QUESTION_ACTIVE
+                || snapshot.status() == GameStatus.ANSWER_SUBMITTED
+                || snapshot.status() == GameStatus.ROUND_RESULT);
+        audio.music(snapshot.status() == GameStatus.GAME_OVER
+                ? Music.NONE : playing
+                ? Music.QUIZ : Music.MENU);
     }
 
     private static Screen activeScreen(Snapshot state) {
@@ -270,5 +298,6 @@ public final class SceneManager implements AutoCloseable {
         closed = true; subscription.close(); stopTransition(); view.close(); closeHelp(); closeLeaveConfirmation(); toast.close(); loading.hide();
         root.removeEventFilter(KeyEvent.KEY_PRESSED, keyPressed); root.removeEventFilter(KeyEvent.KEY_RELEASED, keyReleased);
         context.reducedMotionProperty().removeListener(reducedMotion);
+        root.removeEventFilter(ActionEvent.ACTION, clicks); audio.suspend();
     }
 }

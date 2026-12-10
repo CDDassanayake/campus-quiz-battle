@@ -33,6 +33,7 @@ public final class QuizController implements ViewController {
     private FadeTransition waitingPulse;
     private ChangeListener<Boolean> reduced;
     @FXML private Label roomTitle, questionNumber, questionText, playerScore, answerStatus, selectedAnswer;
+    @FXML private Label countdownWarning;
     @FXML private ProgressBar questionProgress;
     @FXML private GridPane answers;
     @FXML private StackPane timerHost;
@@ -63,6 +64,12 @@ public final class QuizController implements ViewController {
         questionText.setText(displayed == null ? "Waiting for the server's question…" : displayed.text());
         questionProgress.setProgress(displayed == null ? 0 : (double) displayed.number() / displayed.total());
         if (displayed != null) { timer.update(value.remainingSeconds() == null ? displayed.timeLimitSeconds() : value.remainingSeconds(), displayed.timeLimitSeconds(), changed); }
+        boolean active = value.status() == com.quizbattle.client.model.GameStatus.QUESTION_ACTIVE
+                || value.status() == com.quizbattle.client.model.GameStatus.ANSWER_SUBMITTED;
+        boolean urgent = active && value.remainingSeconds() != null && value.remainingSeconds() <= 5;
+        countdownWarning.setText(urgent ? value.remainingSeconds() == 0
+                ? "Reported time is up - waiting for the server" : "Time running out!" : "");
+        countdownWarning.setVisible(urgent); countdownWarning.setManaged(urgent);
         leaderboard.update(value); render();
     }
     private void render() {

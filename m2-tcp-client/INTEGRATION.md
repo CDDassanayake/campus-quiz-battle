@@ -127,11 +127,11 @@ or fail initialization. M2 never falls back to test services. With no provider,
 normal mode reports SERVICES NOT CONFIGURED and disables network account actions.
 
 App's existing POM already lists M1–M5 dependencies. Because M2's JavaFX dependencies
-are **optional**, the integration owner must add javafx-controls/javafx-fxml
+are **optional**, the integration owner must add javafx-controls/javafx-fxml/javafx-media
 **17.0.18** to the GUI runtime, resolve the platform native jars, and launch with:
 
 ```text
-java --module-path <resolved JavaFX jars> --add-modules javafx.controls,javafx.fxml
+java --module-path <resolved JavaFX jars> --add-modules javafx.controls,javafx.fxml,javafx.media
      -cp <app + common + M1/M2/M3/M4/M5 jars> com.quizbattle.app.ClientMain
 ```
 

@@ -114,8 +114,32 @@ public final class GuiSmokeLauncher {
             fullscreen.fire();
             check(stage.isFullScreen(), "Fullscreen setting enters fullscreen");
             fullscreen.fire(); check(!stage.isFullScreen(), "Fullscreen setting returns to windowed mode");
-            capture("settings.png"); scenes.back();
-            stage.setWidth(960); stage.setHeight(640); afterPulse(this::minimumSize);
+            context.audio().ready().thenRun(() -> onUi(this::soundSettings));
+        }
+
+        private void soundSettings() throws Exception {
+            // Allow the settings controller's queued preference load to finish first.
+            afterPulse(() -> {
+                var volume = (javafx.scene.control.Slider)scenes.root().lookup("#masterVolume");
+                CheckBox effects = (CheckBox)scenes.root().lookup("#soundEffects");
+                CheckBox music = (CheckBox)scenes.root().lookup("#backgroundMusic");
+                CheckBox mute = (CheckBox)scenes.root().lookup("#muteAll");
+                check(!volume.isDisabled(), "Audio: controls enable after asynchronous preparation");
+                volume.setValue(35); check(Math.abs(context.audio().settings().volume() - .35) < .001, "Audio: slider updates master gain");
+                if (!effects.isSelected()) { effects.fire(); } effects.fire();
+                check(!context.audio().settings().effects(), "Audio: effects toggle updates preference"); effects.fire();
+                if (music.isSelected()) { music.fire(); } music.fire();
+                check(context.audio().settings().music(), "Audio: optional music can be enabled"); music.fire();
+                if (mute.isSelected()) { mute.fire(); } mute.fire();
+                check(context.audio().settings().gain() == 0, "Audio: mute overrides master volume"); mute.fire();
+                check(context.audio().status() != null, "Audio: backend preparation reports status (not an audible verification)");
+                capture("settings.png");
+                var scroll = (javafx.scene.control.ScrollPane)scenes.root().lookup(".page-scroll"); scroll.setVvalue(.55);
+                capture("enhanced-audio-settings.png");
+                System.out.println("Audio backend status: " + context.audio().status() + "; audible speaker output requires manual verification.");
+                scenes.back();
+                stage.setWidth(960); stage.setHeight(640); afterPulse(this::minimumSize);
+            });
         }
 
         private void minimumSize() throws Exception {

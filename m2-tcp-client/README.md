@@ -3,8 +3,13 @@
 M2 provides the persistent TCP game client, immutable client state, asynchronous
 application service, console interface and interactive JavaFX application. The
 available M2 implementation is complete and ready for review and demonstration.
-**Full real multiplayer integration remains pending:** fetched develop `a5bd2e6`
-still has skeleton M1, M3 and app implementations.
+**Full real multiplayer integration remains pending:** this checkout at `581c35d`
+includes the real M1 gateway, but M3 and app still contain skeleton implementations.
+
+The interactive experience update adds original offline audio, optional music,
+saved sound controls, final-five-second warnings, animated score bars, a winner
+celebration and a result-based personal summary. See [ENHANCEMENTS.md](ENHANCEMENTS.md)
+for current tests, screenshots, licensing, launch commands and server timing.
 
 The client follows the shared protocol and keeps the server authoritative for
 membership, answer acceptance, deadlines, scores, round transitions and winners.
@@ -15,6 +20,7 @@ restoration is added to M2.
 
 | Document | Purpose |
 |---|---|
+| [ENHANCEMENTS.md](ENHANCEMENTS.md) | Current audio/gameplay enhancement report and complete change inventory |
 | [REPORT.md](REPORT.md) | Academic report material; five implementation-based Mermaid diagrams |
 | [DEMO_GUIDE.md](DEMO_GUIDE.md) | Complete mock/TLS/console demonstration and an eight-minute presentation flow |
 | [INTEGRATION.md](INTEGRATION.md) | Verified constructors, real provider wiring, ports/certificates, limitations and pending three-client LAN procedure |
@@ -27,7 +33,7 @@ Java 17 release compilation, Maven 3.9+, JUnit 5 and JavaFX **17.0.18** are used
 Local execution used Microsoft OpenJDK 21.0.8. Actual Java 17 runtime testing remains
 pending; no JDK was installed and no system Java configuration was changed.
 
-JavaFX controls/FXML dependencies are optional for M2 consumers. The networking,
+JavaFX controls/FXML/Media dependencies are optional for M2 consumers. The networking,
 state, service and console contain no JavaFX imports. Maven Dependency Plugin
 3.6.1 prepares platform JavaFX jars under target/javafx for the local launcher.
 **Team approval for the existing JavaFX dependencies was confirmed by the user
@@ -74,7 +80,7 @@ flowchart LR
     Context --> Service[GameClientService]
     Console[ConsoleClient] --> Service
     Service --> TCP[TcpGameClient]
-    TCP --> Gateway[M1 gateway: pending]
+    TCP --> Gateway[M1 gateway: available; app wiring pending]
     Service --> Providers[Injected M3 and M5 interfaces]
     TCP -->|callbacks| Service
     Providers -->|feed callbacks| Service
@@ -157,8 +163,8 @@ mvn -q -pl m2-tcp-client -am clean test '-Dtest=com.quizbattle.client.**.*Test' 
 |---|---|
 | Existing M2 cases preserved | 273 |
 | New final-QA regressions | 8 |
-| Total ordinary M2 tests | **281 passed; 0 failures/errors/skips** |
-| Graphical smoke | **308 checks passed** |
+| Total ordinary M2 tests | **302 passed; 0 failures/errors/skips** (281 preserved plus 21 enhancement tests) |
+| Graphical smoke | **320 checks passed**, including sound settings, countdown, rankings, celebration and summary |
 | Actual M5 TLS probe | **18 checks passed**, separate from mocks/JUnit |
 | Standard reactor | Shared codec failure remains visible |
 | Java compatibility | Release 17 bytecode (major 61), JavaFX 17.0.18; Java 21 execution |

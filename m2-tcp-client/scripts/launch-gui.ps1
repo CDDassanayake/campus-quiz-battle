@@ -42,7 +42,9 @@ try {
     if ($Mock -or $Smoke) { $classPaths += Join-Path $moduleRoot 'target/test-classes' }
     if ($Mock) { $mainClass = 'com.quizbattle.client.MockGuiLauncher' }
     if ($Smoke) { $mainClass = 'com.quizbattle.client.GuiSmokeLauncher' }
-    & java --module-path $modulePath --add-modules javafx.controls,javafx.fxml -cp ($classPaths -join [IO.Path]::PathSeparator) $mainClass
+    $audioOptions = @()
+    if ($Smoke) { $audioOptions = @('-Dquizbattle.audio.preferences=' + (Join-Path $moduleRoot 'target/gui-smoke/audio.properties')) }
+    & java @audioOptions --module-path $modulePath --add-modules javafx.controls,javafx.fxml,javafx.media -cp ($classPaths -join [IO.Path]::PathSeparator) $mainClass
     if ($LASTEXITCODE -ne 0) { throw "GUI process exited with code $LASTEXITCODE." }
 }
 finally { Pop-Location }
