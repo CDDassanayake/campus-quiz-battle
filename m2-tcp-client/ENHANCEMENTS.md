@@ -1,5 +1,11 @@
 # Interactive game experience update
 
+Publication update: the user authorized publication of the complete working
+project. Its real M3/app wiring and existing common/M5 corrections are now included.
+The integration limitations and reactor failure below describe the earlier
+enhancement-only checkout; consult the final publication test results and root
+README for the integrated application.
+
 This update extends the existing application inside M2. It preserves networking,
 authentication, game state contracts, server scoring, existing screens, shortcuts
 and explicit mock mode. No protocol or shared/server source was changed. No

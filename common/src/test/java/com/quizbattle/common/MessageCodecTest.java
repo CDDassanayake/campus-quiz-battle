@@ -110,7 +110,7 @@ class MessageCodecTest {
     void testDecodeComplexEscaping() {
         Message decoded = MessageCodec.decode("QUESTION|Test\\\\\\|\\\\n|A\\|B\\\\C");
         assertEquals(MessageType.QUESTION, decoded.type());
-        assertEquals(List.of("Test\\|\n", "A|B\\C"), decoded.fields());
+        assertEquals(List.of("Test\\|\\n", "A|B\\C"), decoded.fields());
     }
     
     @Test

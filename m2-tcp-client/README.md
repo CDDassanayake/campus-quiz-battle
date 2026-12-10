@@ -3,8 +3,9 @@
 M2 provides the persistent TCP game client, immutable client state, asynchronous
 application service, console interface and interactive JavaFX application. The
 available M2 implementation is complete and ready for review and demonstration.
-**Full real multiplayer integration remains pending:** this checkout at `581c35d`
-includes the real M1 gateway, but M3 and app still contain skeleton implementations.
+**Real multiplayer integration is included:** the complete working project now
+supplies the M1 gateway, M3 UDP services, M4 engine, M5 TLS authentication and
+app ServerMain/ClientMain provider wiring. Use the repository root README to launch.
 
 The interactive experience update adds original offline audio, optional music,
 saved sound controls, final-five-second warnings, animated score bars, a winner

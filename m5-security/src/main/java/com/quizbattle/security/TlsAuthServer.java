@@ -48,9 +48,12 @@ public final class TlsAuthServer implements AutoCloseable {
     private void init(AppConfig config)
             throws IOException, GeneralSecurityException {
         
-        // Load keystore password from environment
+        // Load keystore password from environment (or config fallback for tests)
         String keystorePassword = System.getenv("QB_KEYSTORE_PASSWORD");
-        if (keystorePassword == null) {
+        if (keystorePassword == null || keystorePassword.isEmpty()) {
+            keystorePassword = config.getString("qb.keystore.password");
+        }
+        if (keystorePassword == null || keystorePassword.isEmpty()) {
             throw new IllegalStateException("QB_KEYSTORE_PASSWORD environment variable not set");
         }
         

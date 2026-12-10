@@ -55,8 +55,11 @@ class HmacTokenServiceTest {
         HmacTokenService service = new HmacTokenService(TEST_SECRET);
         String token = service.issueToken("alice");
         
-        // Tamper with the token
-        String tampered = token.replace("a", "b");
+        // Deterministically tamper with the signature payload (index before trailing base64 padding bits)
+        int tamperIndex = token.length() - 5;
+        char originalChar = token.charAt(tamperIndex);
+        char flipped = (originalChar == 'A') ? 'B' : 'A';
+        String tampered = token.substring(0, tamperIndex) + flipped + token.substring(tamperIndex + 1);
         Optional<String> username = service.verify(tampered);
         assertFalse(username.isPresent());
     }
@@ -100,22 +103,28 @@ class HmacTokenServiceTest {
     }
     
     @Test
-    void testTokenExpiry() throws InterruptedException {
-        // Create service with very short TTL (1 second)
-        HmacTokenService service = new HmacTokenService(TEST_SECRET, 0); // 0 minutes = immediate expiry check
-        // Actually, let's use a small positive value and wait
-        HmacTokenService shortTtlService = new HmacTokenService(TEST_SECRET, 0);
-        
-        // Issue token
-        String token = shortTtlService.issueToken("alice");
-        
-        // The token should be valid immediately
-        Optional<String> username = shortTtlService.verify(token);
-        assertTrue(username.isPresent());
-        
-        // Note: Testing actual expiry requires manipulating time or waiting,
-        // which is flaky in unit tests. The expiry logic is simple and tested
-        // through integration tests.
+    void testTokenExpiry() throws Exception {
+        HmacTokenService service = new HmacTokenService(TEST_SECRET, 1);
+
+        // Issue a fresh token and verify it is accepted
+        String freshToken = service.issueToken("alice");
+        assertEquals(Optional.of("alice"), service.verify(freshToken));
+
+        // Build an expired token signed with the same secret and format
+        long expiredEpoch = java.time.Instant.now().getEpochSecond() - 5;
+        String payload = "alice." + expiredEpoch;
+        javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+        mac.init(new javax.crypto.spec.SecretKeySpec(
+            TEST_SECRET.getBytes(java.nio.charset.StandardCharsets.UTF_8), "HmacSHA256"));
+        var encoder = java.util.Base64.getUrlEncoder().withoutPadding();
+        String sig = encoder.encodeToString(
+            mac.doFinal(payload.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        String expiredToken =
+            encoder.encodeToString("alice".getBytes(java.nio.charset.StandardCharsets.UTF_8))
+            + "." + encoder.encodeToString(String.valueOf(expiredEpoch).getBytes(java.nio.charset.StandardCharsets.UTF_8))
+            + "." + encoder.encodeToString(sig.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+        assertTrue(service.verify(expiredToken).isEmpty());
     }
     
     @Test
@@ -132,12 +141,16 @@ class HmacTokenServiceTest {
     void testSameUserGetsDifferentTokensEachTime() {
         HmacTokenService service = new HmacTokenService(TEST_SECRET);
         
+        long firstSecond = java.time.Instant.now().getEpochSecond();
         String token1 = service.issueToken("alice");
-        // Wait a tiny bit to ensure different expiry
-        try {
-            Thread.sleep(10);
-        } catch (InterruptedException e) {
-            // Ignore
+        // Wait until the epoch second advances so expiry differs
+        while (java.time.Instant.now().getEpochSecond() == firstSecond) {
+            try {
+                Thread.sleep(25);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
         }
         String token2 = service.issueToken("alice");
         

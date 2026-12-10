@@ -27,12 +27,12 @@ export QB_TOKEN_SECRET='a-long-random-string-of-32-or-more-characters'
 QB_EXTRA_SAN="ip:192.168.1.20" ./scripts/generate-keystore.sh     # Windows: scripts\generate-keystore.bat
 # Copy secrets/server-cert.pem into the secrets/ folder of every client machine
 
-mvn -q -DskipTests install                                          # build everything
+mvn -q clean install -DskipTests                                          # build everything
 mvn -q -pl app exec:java -Dapp.main=com.quizbattle.app.ServerMain   # start the server
 mvn -q -pl app exec:java -Dapp.main=com.quizbattle.app.ClientMain   # start a client
 ```
 
-(`app` runs only after `ServerMain` and `ClientMain` exist, at integration step I1.) Run a single module's tests with `mvn -q -pl m1-nio-gateway -am test`.
+Run a single module's tests with `mvn -q -pl m1-nio-gateway -am test`.
 
 Ports: `5050` game (TCP/NIO), `5443` login (TLS), `5051` discovery (UDP), `5052` live feed (UDP). Options are in `config/`.
 
@@ -45,3 +45,15 @@ Work only in your own folder, `git pull origin develop` often, open PRs into `de
 - **TLS handshake fails:** the keystore must contain the server's current LAN IP (`QB_EXTRA_SAN`) and the client needs the matching `server-cert.pem`.
 - **Port in use:** change it in `config/*.properties` on both sides.
 - Allow Java through the firewall on the ports above.
+
+### Integrated M2 audio
+
+ClientMain uses the real TCP/UDP/TLS provider and includes JavaFX Media 17.0.18.
+Open Settings to control volume, effects, optional music and mute; settings save locally.
+The server uses `game.question.time.seconds=30`; restart it after changing this property.
+Run the commands above from this project root. Actual audible output requires speakers/headphones.
+
+Publication verification: the complete artifact build, M2 suite and real integration
+checks pass. The unchanged M4 `ConcurrencyTest.fiftySessionsInTwoRoomsStressTest`
+fails at `ConcurrencyTest.java:118`, including when run in isolation; this owner
+issue remains unresolved and the full reactor is not reported as passing.

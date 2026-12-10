@@ -77,6 +77,12 @@ public final class UserStore {
      * @return true if the password is correct
      */
     public boolean verify(String username, char[] password) {
+        if (username == null || username.isEmpty() || password == null || password.length == 0) {
+            if (password != null) {
+                java.util.Arrays.fill(password, '\0');
+            }
+            return false;
+        }
         UserRecord record = users.get(username);
         if (record == null) {
             return false;
